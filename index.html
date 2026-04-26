@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelPump</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080809;
+  --surface: #0f0f12;
+  --card: #16161b;
+  --border: #252530;
+  --accent: #d9ff47;
+  --accent-dim: rgba(217,255,71,.12);
+  --red: #ff4d6d;
+  --green: #3dffa0;
+  --text: #ededf5;
+  --muted: #5e5e72;
+  --r: 14px;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 20px 100px;
+  background-image: radial-gradient(ellipse 70% 35% at 50% -5%, rgba(217,255,71,.06) 0%, transparent 60%);
+}
+
+/* ── HEADER ── */
+header { text-align: center; margin-bottom: 48px; }
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(56px, 12vw, 104px);
+  letter-spacing: 6px;
+  line-height: 1;
+  background: linear-gradient(140deg, #d9ff47 0%, #aaff00 40%, #d9ff47 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ── CARD ── */
+.card {
+  width: 100%;
+  max-width: 660px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 36px 32px 32px;
+  position: relative;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  padding: 1px;
+  background: linear-gradient(135deg, var(--accent), transparent 40%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ── INPUT ── */
+.row { display: flex; gap: 10px; margin-bottom: 24px; }
+input[type=url] {
+  flex: 1; min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color .2s;
+}
+input[type=url]::placeholder { color: var(--muted); }
+input[type=url]:focus { border-color: var(--accent); }
+.go {
+  background: var(--accent);
+  color: #090909;
+  border: none;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 17px;
+  letter-spacing: 2px;
+  padding: 13px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity .15s, transform .15s, box-shadow .15s;
+}
+.go:hover { box-shadow: 0 0 20px rgba(217,255,71,.35); }
+.go:active { transform: scale(.97); }
+.go:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ── PIPELINE PILLS ── */
+.pipeline { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; }
+.pill {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 11px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all .35s;
+}
+.pill.run  { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.pill.done { border-color: var(--green);  color: var(--green);  background: rgba(61,255,160,.08); }
+
+/* ── PROGRESS ── */
+.prog-wrap {
+  background: var(--surface);
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.prog-wrap.show { opacity: 1; }
+.prog-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #aaff00);
+  border-radius: 3px;
+  transition: width .4s ease;
+}
+
+/* ── LOG ── */
+.log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--muted);
+  min-height: 70px;
+  max-height: 200px;
+  overflow-y: auto;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.log.show { opacity: 1; }
+.log .ok  { color: var(--green); }
+.log .err { color: var(--red); }
+.log .hi  { color: #9898bb; }
+
+/* ── DOWNLOAD ── */
+#dlBtn {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--green), #00e09a);
+  color: #090909;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .15s, box-shadow .15s;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .4s, transform .15s, box-shadow .15s;
+}
+#dlBtn.show { opacity: 1; pointer-events: auto; }
+#dlBtn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(61,255,160,.3); }
+
+/* ── TAGS ── */
+.tags {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding-top: 22px; margin-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.tag {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(255,255,255,.04);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.tag b { color: var(--accent); font-weight: 500; }
+
+/* ── NOTICE ── */
+.notice {
+  max-width: 660px;
+  width: 100%;
+  margin-top: 18px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.7;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.notice b { color: #7878a0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PixelPump</div>
+  <div class="sub">YouTube Quality Booster &mdash; ffmpeg in-browser pipeline</div>
+</header>
+
+<div class="card">
+  <div class="row">
+    <input type="url" id="urlIn" placeholder="https://youtube.com/watch?v=…" autocomplete="off">
+    <button class="go" id="goBtn" onclick="run()">BOOST ↑</button>
+  </div>
+
+  <div class="pipeline">
+    <div class="pill" id="p0">01 Fetch URL</div>
+    <div class="pill" id="p1">02 Download</div>
+    <div class="pill" id="p2">03 Denoise</div>
+    <div class="pill" id="p3">04 Sharpen</div>
+    <div class="pill" id="p4">05 Upscale</div>
+    <div class="pill" id="p5">06 Encode</div>
+  </div>
+
+  <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+  <div class="log" id="logBox"></div>
+
+  <a id="dlBtn" href="#" download="enhanced.mp4">⬇ DOWNLOAD ENHANCED VIDEO</a>
+
+  <div class="tags">
+    <div class="tag"><b>hqdn3d</b> denoise</div>
+    <div class="tag"><b>unsharp</b> sharpen</div>
+    <div class="tag"><b>lanczos</b> upscale ≥1080p</div>
+    <div class="tag"><b>eq</b> contrast+sat</div>
+    <div class="tag"><b>libx264 crf18</b> encode</div>
+    <div class="tag"><b>ffmpeg.wasm</b> in-browser</div>
+  </div>
+</div>
+
+<div class="notice">
+  <b>How it works:</b> Your browser downloads the video directly from YouTube's CDN, then
+  <b>ffmpeg.wasm</b> runs the full enhancement pipeline locally — nothing is uploaded to any server.
+  First load fetches ~31 MB of wasm binaries (cached after that).
+</div>
+
+<!-- ffmpeg.wasm v0.12 -->
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+<script src="https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
+
+<script>
+const { FFmpeg } = FFmpegWASM;
+const { fetchFile, toBlobURL } = FFmpegUtil;
+
+let ffmpeg = null;
+let outputBlob = null;
+
+// ── helpers ───────────────────────────────────────────────────────────────
+function setP(n) { document.getElementById('progBar').style.width = n + '%'; }
+function showProg() {
+  document.getElementById('progWrap').classList.add('show');
+  document.getElementById('logBox').classList.add('show');
+}
+function pill(i, state) { document.getElementById('p'+i).className = 'pill ' + state; }
+
+let logLines = [];
+function log(msg, cls='hi') {
+  const box = document.getElementById('logBox');
+  const d = document.createElement('div');
+  d.className = cls; d.textContent = '› ' + msg;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+
+// ── load ffmpeg.wasm ──────────────────────────────────────────────────────
+async function loadFFmpeg() {
+  if (ffmpeg) return;
+  log('Loading ffmpeg.wasm (~31 MB, cached after first load)…');
+  ffmpeg = new FFmpeg();
+
+  ffmpeg.on('log', ({ message }) => {
+    // surface only filter-graph progress lines
+    if (message.includes('frame=') || message.includes('speed=')) {
+      log(message.trim().replace(/\s+/g,' '), 'hi');
+    }
+  });
+  ffmpeg.on('progress', ({ progress }) => {
+    const pct = Math.round(60 + progress * 35);   // 60–95 range for encode step
+    setP(Math.min(pct, 95));
+  });
+
+  const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
+  await ffmpeg.load({
+    coreURL:   await toBlobURL(`${base}/ffmpeg-core.js`,   'text/javascript'),
+    wasmURL:   await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
+  });
+  log('ffmpeg.wasm ready', 'ok');
+}
+
+// ── main flow ─────────────────────────────────────────────────────────────
+async function run() {
+  const url = document.getElementById('urlIn').value.trim();
+  if (!url) { alert('Paste a YouTube URL first'); return; }
+
+  document.getElementById('goBtn').disabled = true;
+  document.getElementById('dlBtn').classList.remove('show');
+  document.getElementById('logBox').innerHTML = '';
+  showProg(); setP(2);
+
+  try {
+    // ── Step 0: resolve direct URL via our API ────────────────────────────
+    pill(0, 'run');
+    log('Resolving YouTube stream URL via API…');
+
+    const res  = await fetch('/api/get-url', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({url}),
+    });
+    const meta = await res.json();
+    if (meta.error) throw new Error(meta.error);
+
+    pill(0, 'done'); setP(10);
+    log(`Title: ${meta.title}`, 'ok');
+    log(`Source: ${meta.width || '?'}×${meta.height || '?'}`, 'ok');
+
+    // ── Step 1: load wasm ─────────────────────────────────────────────────
+    pill(1, 'run');
+    await loadFFmpeg();
+    setP(18);
+
+    // ── Step 2: fetch video bytes into ffmpeg FS ──────────────────────────
+    log('Fetching video from YouTube CDN…');
+    const videoData = await fetchFile(meta.video_url);
+    await ffmpeg.writeFile('input.mp4', videoData);
+    setP(35);
+
+    let audioFile = null;
+    if (meta.audio_url && !meta.combined) {
+      log('Fetching audio stream…');
+      const audioData = await fetchFile(meta.audio_url);
+      await ffmpeg.writeFile('audio.m4a', audioData);
+      audioFile = 'audio.m4a';
+      setP(50);
+    }
+
+    pill(1, 'done');
+
+    // ── Steps 2-5: enhancement pipeline ──────────────────────────────────
+    pill(2, 'run'); pill(3, 'run'); pill(4, 'run'); pill(5, 'run');
+    log('Running enhancement pipeline…');
+
+    const srcH     = meta.height || 480;
+    const targetH  = Math.max(1080, srcH);
+    const scale    = `scale=-2:${targetH}:flags=lanczos`;
+    const filters  = [
+      'hqdn3d=luma_spatial=4:chroma_spatial=3:luma_tmp=6:chroma_tmp=4.5',
+      'unsharp=lx=5:ly=5:la=1.2:cx=5:cy=5:ca=0.0',
+      scale,
+      'eq=contrast=1.08:brightness=0.02:saturation=1.15:gamma=0.97',
+    ].join(',');
+
+    setP(60);
+
+    const args = ['-i', 'input.mp4'];
+    if (audioFile) args.push('-i', audioFile);
+    args.push(
+      '-vf', filters,
+      '-c:v', 'libx264',
+      '-preset', 'fast',    // 'slow' is too heavy for wasm; 'fast' still looks great
+      '-crf', '18',
+      '-c:a', 'aac',
+      '-b:a', '192k',
+      '-movflags', '+faststart',
+      'output.mp4',
+    );
+
+    await ffmpeg.exec(args);
+
+    // ── Done: read output and create download link ─────────────────────────
+    pill(2,'done'); pill(3,'done'); pill(4,'done'); pill(5,'done');
+    setP(100);
+
+    const outData = await ffmpeg.readFile('output.mp4');
+    outputBlob = new Blob([outData.buffer], { type: 'video/mp4' });
+    const blobUrl = URL.createObjectURL(outputBlob);
+
+    const dlBtn = document.getElementById('dlBtn');
+    dlBtn.href = blobUrl;
+    dlBtn.download = (meta.title || 'enhanced').replace(/[^\w\s-]/g,'') + '_enhanced.mp4';
+    dlBtn.classList.add('show');
+
+    log(`Done! Output ready (${(outputBlob.size/1048576).toFixed(1)} MB)`, 'ok');
+
+  } catch(e) {
+    log('ERROR: ' + e.message, 'err');
+    console.error(e);
+  }
+
+  document.getElementById('goBtn').disabled = false;
+}
+</script>
+</body>
+</html>
